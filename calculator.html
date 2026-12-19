@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+  # Legacy Entry Redirect
+
+  Redirects `/calculator.html` to the GitHub Pages root (`./`) while preserving
+  any query string (`?access=...`) and hash fragment.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Iron Deficiency | Clinical Pathway</title>
+    <script>
+      location.replace('./' + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to <a href="./">the clinical pathway calculator</a>…</p>
+  </body>
+</html>

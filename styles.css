@@ -1,0 +1,402 @@
+/**
+ * # Iron Deficiency Clinical Pathway Styles
+ *
+ * Styles for the calculator layout, progress pills, dosing cards, and
+ * default-closed embed access notice.
+ */
+
+:root {
+  font: 16px system-ui, -apple-system, Segoe UI, sans-serif;
+  color: #1a2d43;
+  background: #f3f6fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Default-closed access gate: calculator stays hidden until access-granted is set. */
+html:not(.access-granted) header,
+html:not(.access-granted) main,
+html:not(.access-granted) footer {
+  display: none !important;
+}
+
+.access-notice {
+  display: block;
+  max-width: 580px;
+  margin: 10vh auto;
+  padding: 30px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 3px 18px #203d5b18;
+  text-align: center;
+}
+
+html.access-granted .access-notice,
+html.access-checking .access-notice {
+  display: none;
+}
+
+header,
+main,
+footer {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 20px;
+}
+
+header {
+  padding-top: 26px;
+  padding-bottom: 14px;
+}
+
+h1 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  margin: 0 0 6px;
+}
+
+h2 {
+  font-size: 1.18rem;
+  margin: 0 0 18px;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 9px;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.sub,
+.muted {
+  color: #53677d;
+}
+
+.sub {
+  margin: 0;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+
+.pill {
+  padding: 8px 12px;
+  background: #e6e9ef;
+  border-radius: 30px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #617184;
+}
+
+.pill.active {
+  background: #dbeaff;
+  color: #164f90;
+  outline: 2px solid #2368b1;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #d9e9fa;
+}
+
+.pill.done {
+  background: #dff3e7;
+  color: #17643d;
+}
+
+.pill.stopped {
+  background: #fbe6e6;
+  color: #a12c32;
+  outline: 2px solid #b8454b;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #fce9e9;
+}
+
+.chevron {
+  font-size: 1.4rem;
+  color: #98a6b7;
+  line-height: 1;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.card {
+  background: #fff;
+  border-radius: 15px;
+  padding: 21px;
+  box-shadow: 0 3px 14px #233d5b12;
+}
+
+.right {
+  position: sticky;
+  top: 16px;
+}
+
+.panehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.panehead h2 {
+  margin: 0;
+}
+
+.step {
+  border-top: 1px solid #e5ebf2;
+  padding: 11px 0;
+}
+
+.step:first-of-type {
+  border-top: 0;
+  padding-top: 6px;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #a2b1c2;
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+}
+
+input:focus,
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #8bbcf7;
+  outline-offset: 2px;
+}
+
+.help {
+  font-size: 0.78rem;
+  color: #60738a;
+  margin: 4px 0 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  background: #205f9c;
+  color: #fff;
+  font-weight: 700;
+}
+
+.reseticon {
+  background: #edf2f8;
+  color: #2e5c89;
+  padding: 7px 11px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.reseticon:first-letter {
+  font-size: 1.1rem;
+}
+
+.banner {
+  padding: 17px;
+  border-radius: 11px;
+  background: #e9f2ff;
+  border-left: 5px solid #3e7fc4;
+}
+
+.banner.good {
+  background: #e4f5e9;
+  border-color: #248456;
+}
+
+.banner.warn {
+  background: #fff1db;
+  border-color: #c98620;
+}
+
+.banner.neutral {
+  background: #edf1f5;
+  border-color: #8092a7;
+}
+
+.banner strong {
+  display: block;
+  font-size: 1.12rem;
+  margin-bottom: 7px;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.mini {
+  font-size: 0.85rem;
+  color: #465d75;
+  margin-top: 10px;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  font-size: 0.76rem;
+  letter-spacing: 0.07em;
+  font-weight: 800;
+  color: #547296;
+  margin: 19px 0 8px;
+}
+
+.number {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #183f70;
+  line-height: 1.2;
+}
+
+.dosegrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.dosecard {
+  border: 1px solid #dbe5f0;
+  background: #f8fbff;
+  border-radius: 11px;
+  padding: 15px;
+  min-width: 0;
+}
+
+.dosecount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #164f90;
+}
+
+.dosecard ul {
+  padding-left: 20px;
+  margin: 9px 0;
+  line-height: 1.65;
+}
+
+.bar {
+  height: 10px;
+  background: #e0e7ef;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+
+.fill {
+  height: 100%;
+  background: #287cbd;
+  border-radius: 20px;
+}
+
+.fine {
+  font-size: 0.81rem;
+  color: #52677d;
+}
+
+.details {
+  margin-top: 14px;
+  border-top: 1px solid #e4ebf3;
+  padding-top: 12px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #315e8b;
+  padding: 5px 0;
+}
+
+details p {
+  font-size: 0.87rem;
+  color: #4f6074;
+}
+
+footer {
+  padding-top: 18px;
+  padding-bottom: 25px;
+}
+
+.notice {
+  background: #fff5e4;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  color: #624d30;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 780px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .right {
+    position: static;
+  }
+
+  .dosegrid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  header,
+  main,
+  footer {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+@media (max-width: 500px) {
+  .progress {
+    gap: 4px;
+  }
+
+  .pill {
+    font-size: 0.72rem;
+    padding: 7px 9px;
+  }
+
+  .chevron {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 0.3s;
+  }
+}
