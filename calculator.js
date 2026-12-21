@@ -14,7 +14,7 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, () => {
   const STAGE_NAMES = Object.freeze([
-    'Screening',
+    'Anemia Screening',
     'Iron studies',
     'Iron therapy',
   ]);
