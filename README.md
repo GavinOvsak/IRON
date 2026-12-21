@@ -4,10 +4,7 @@ Static clinical pathway calculator configured for **GitHub Pages** with an embed
 
 ## How the Access Gate Works
 
-The calculator only displays when **both** conditions are met:
-
-1. **Embedded in an `<iframe>`** (`window.self !== window.top`) — visiting the URL directly in a browser tab shows the institutional notice even if the password is present.
-2. **Matching URL password** — the query string includes `?access=<password>`.
+The calculator displays when the URL query string includes the matching password (`?access=<password>`). Direct visits and embeds both work with the right key, while visits without the key show the institutional notice.
 
 > **Security note:** This is a client-side convenience screen for static hosting, not cryptographic authentication. Anyone who can view the repository or page source can read the password.
 
@@ -34,9 +31,7 @@ Use the URL with the `?access=` query parameter inside an iframe (e.g., SharePoi
 ></iframe>
 ```
 
-Existing links pointing to `/calculator.html?access=...` automatically redirect to `/?access=...`.
-
-## Changing the Password or Restricting Embedder Hosts
+## Changing the Password or Enabling Embed Restrictions
 
 Edit `ACCESS_CONFIG` in [`access.js`](./access.js):
 
@@ -44,9 +39,18 @@ Edit `ACCESS_CONFIG` in [`access.js`](./access.js):
 export const ACCESS_CONFIG = Object.freeze({
   paramName: 'access',
   accessKey: 'iron-pathway-internal',
+  requireEmbed: false, // set to true to require an <iframe>
   allowedEmbedHosts: [], // e.g. ['*.sharepoint.com']
 });
 ```
+
+## Previewing Locally
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/?access=iron-pathway-internal` in your browser.
 
 ## Running Automated Tests
 

@@ -1,26 +1,36 @@
 /**
- * # Embed & URL Password Access Gate
+ * # URL Password Access Gate
  *
- * Convenience access control for GitHub Pages embeds. The page only unlocks when:
- * 1. It is loaded inside an embed (`<iframe>`), **and**
- * 2. The URL query string contains the matching password (`?access=<ACCESS_KEY>`), **and**
- * 3. (Optional) The embedder host matches `ALLOWED_EMBED_HOSTS` if that list is non-empty.
+ * Convenience access control for GitHub Pages. By default, the page unlocks
+ * whenever the URL query string contains the matching password (`?access=<ACCESS_KEY>`).
+ * Optionally, `requireEmbed` can be enabled to restrict display to `<iframe>` embeds
+ * and `allowedEmbedHosts` can restrict which parent hostnames may embed it.
  *
  * > **Note:** This is a client-side convenience screen for static hosting, not
  * > cryptographic authentication. Anyone with repository access can inspect the source.
  */
 
-export const ACCESS_CONFIG = Object.freeze({
-  /** Query parameter name expected in the embed URL (e.g., `?access=...`). */
-  paramName: 'access',
-  /** Expected URL password value. Update this to rotate the embed URL password. */
-  accessKey: 'iron-pathway-internal',
-  /**
-   * Optional list of allowed embedder hostnames (exact or wildcard `*.example.com`).
-   * Leave empty to allow any `<iframe>` embed that supplies the right URL password.
-   */
-  allowedEmbedHosts: [],
-});
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    root.IronAccess = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, () => {
+  const ACCESS_CONFIG = Object.freeze({
+    /** Query parameter name expected in the URL (e.g., `?access=...`). */
+    paramName: 'access',
+    /** Expected URL password value. Update this to rotate the URL password. */
+    accessKey: 'iron-pathway-internal',
+    /** When `true`, also require the page to be loaded inside an `<iframe>`. */
+    requireEmbed: false,
+    /**
+     * Optional list of allowed embedder hostnames (exact or wildcard `*.example.com`).
+     * Leave empty to allow any host.
+     */
+    allowedEmbedHosts: [],
+  });
 
 /**
  * Determine whether the provided window object is running inside an embed (`<iframe>`).
@@ -31,7 +41,7 @@ export const ACCESS_CONFIG = Object.freeze({
  * @param {Pick<Window, 'self' | 'top'>} [win=window] - Window-like object to inspect.
  * @returns {boolean} `true` when embedded in a frame, `false` when opened top-level.
  */
-export function isEmbedded(win = window) {
+function isEmbedded(win = window) {
   try {
     return win.self !== win.top;
   } catch {
@@ -48,7 +58,7 @@ export function isEmbedded(win = window) {
  * @param {object} [env] - Browser-like environment containing `location` and `document`.
  * @returns {string | null} Lowercase embedder hostname, or `null` if unavailable.
  */
-export function getEmbedderHost(env = globalThis) {
+function getEmbedderHost(env = globalThis) {
   const ancestorOrigins = env.location?.ancestorOrigins;
   if (ancestorOrigins && ancestorOrigins.length > 0) {
     try {
@@ -80,7 +90,7 @@ export function getEmbedderHost(env = globalThis) {
  * @param {string} pattern - Allowed host pattern.
  * @returns {boolean} `true` if `host` matches `pattern`.
  */
-export function hostMatchesPattern(host, pattern) {
+function hostMatchesPattern(host, pattern) {
   if (!host || !pattern) return false;
   const normalizedHost = host.toLowerCase();
   const normalizedPattern = pattern.toLowerCase();
@@ -96,9 +106,9 @@ export function hostMatchesPattern(host, pattern) {
 /**
  * Evaluate whether the current page load is authorized to display the calculator.
  *
- * Requires both an embedded frame context and the exact URL password parameter.
- * If `config.allowedEmbedHosts` is non-empty, also requires the embedder hostname
- * to match at least one configured pattern.
+ * Requires the exact URL password parameter. When `config.requireEmbed` is `true`,
+ * also requires an embedded frame context. When `config.allowedEmbedHosts` is
+ * non-empty, also requires the embedder hostname to match at least one pattern.
  *
  * @param {object} [options] - Evaluation context and configuration overrides.
  * @param {Pick<Window, 'self' | 'top'> & { location?: Location, document?: Document }} [options.win=window] - Window-like object.
@@ -106,12 +116,12 @@ export function hostMatchesPattern(host, pattern) {
  * @param {typeof ACCESS_CONFIG} [options.config=ACCESS_CONFIG] - Access gate configuration.
  * @returns {{ allowed: boolean, reason: 'granted' | 'not-embedded' | 'invalid-password' | 'disallowed-host' }} Result with machine-readable reason.
  */
-export function evaluateAccess({
+function evaluateAccess({
   win = globalThis,
   search = win.location?.search ?? '',
   config = ACCESS_CONFIG,
 } = {}) {
-  if (!isEmbedded(win)) {
+  if (config.requireEmbed && !isEmbedded(win)) {
     return { allowed: false, reason: 'not-embedded' };
   }
 
@@ -142,7 +152,7 @@ export function evaluateAccess({
  * @param {object} [options] - Same options accepted by {@link evaluateAccess}.
  * @returns {{ allowed: boolean, reason: string }} The evaluated access result.
  */
-export function applyAccessGate(options = {}) {
+function applyAccessGate(options = {}) {
   const win = options.win ?? window;
   const result = evaluateAccess(options);
   const root = win.document?.documentElement;
@@ -158,3 +168,13 @@ export function applyAccessGate(options = {}) {
 
   return result;
 }
+
+  return {
+    ACCESS_CONFIG,
+    isEmbedded,
+    getEmbedderHost,
+    hostMatchesPattern,
+    evaluateAccess,
+    applyAccessGate,
+  };
+});

@@ -7,14 +7,16 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import access from '../access.js';
+
+const {
   ACCESS_CONFIG,
   applyAccessGate,
   evaluateAccess,
   getEmbedderHost,
   hostMatchesPattern,
   isEmbedded,
-} from '../access.js';
+} = access;
 
 /**
  * Create a minimal window-like mock for testing embed and access-gate behavior.
@@ -71,18 +73,29 @@ test('isEmbedded detects top-level vs iframe vs cross-origin SecurityError', () 
   assert.equal(isEmbedded(makeMockWindow({ throwOnTop: true })), true);
 });
 
-test('evaluateAccess denies direct top-level visit even with the right password', () => {
+test('evaluateAccess grants direct top-level visit with the right password by default', () => {
   const win = makeMockWindow({
     embedded: false,
     search: `?${ACCESS_CONFIG.paramName}=${ACCESS_CONFIG.accessKey}`,
   });
-  const result = evaluateAccess({ win });
+  assert.deepEqual(evaluateAccess({ win }), { allowed: true, reason: 'granted' });
+});
+
+test('evaluateAccess denies direct top-level visit when requireEmbed is enabled', () => {
+  const win = makeMockWindow({
+    embedded: false,
+    search: `?${ACCESS_CONFIG.paramName}=${ACCESS_CONFIG.accessKey}`,
+  });
+  const result = evaluateAccess({
+    win,
+    config: { ...ACCESS_CONFIG, requireEmbed: true },
+  });
   assert.deepEqual(result, { allowed: false, reason: 'not-embedded' });
 });
 
-test('evaluateAccess denies embedded visit with missing or wrong password', () => {
+test('evaluateAccess denies visit with missing or wrong password', () => {
   const missing = evaluateAccess({
-    win: makeMockWindow({ embedded: true, search: '' }),
+    win: makeMockWindow({ embedded: false, search: '' }),
   });
   assert.deepEqual(missing, { allowed: false, reason: 'invalid-password' });
 
@@ -165,7 +178,7 @@ test('applyAccessGate toggles root classes cleanly on grant and deny', () => {
 
   const deniedWin = makeMockWindow({
     embedded: false,
-    search: `?access=${ACCESS_CONFIG.accessKey}`,
+    search: '?access=wrong-key',
   });
   applyAccessGate({ win: deniedWin });
   assert.equal(deniedWin.document.documentElement.classList.contains('access-checking'), false);

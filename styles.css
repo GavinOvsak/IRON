@@ -168,6 +168,63 @@ p {
   padding-top: 6px;
 }
 
+.hgb-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 6px 0 10px;
+  border-radius: 10px;
+  background: #e4f5e9;
+  border-left: 4px solid #248456;
+}
+
+.hgb-summary strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #175436;
+  margin-bottom: 2px;
+}
+
+.hgb-summary p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #245c40;
+}
+
+.edit-btn {
+  background: #fff;
+  color: #1b5c3b;
+  border: 1px solid #b5dec4;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.criteria-guide {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #f8fbff;
+  border: 1px solid #dbe5f0;
+}
+
+.criteria-guide .eyebrow {
+  margin: 0 0 8px;
+}
+
+.criteria-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #243b53;
+}
+
 label {
   display: block;
   font-weight: 700;
@@ -290,29 +347,44 @@ button {
 }
 
 .dosecount {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 800;
   color: #164f90;
 }
 
-.dosecard ul {
-  padding-left: 20px;
-  margin: 9px 0;
-  line-height: 1.65;
+.cardmeta {
+  font-size: 0.78rem;
+  color: #60738a;
+  margin: -4px 0 8px;
+}
+
+.dosebreakdown {
+  font-size: 0.92rem;
+  color: #2b445e;
+  margin: 4px 0 8px;
 }
 
 .bar {
-  height: 10px;
+  display: flex;
+  height: 12px;
   background: #e0e7ef;
   border-radius: 20px;
   overflow: hidden;
   margin: 10px 0 6px;
 }
 
-.fill {
+.dose-seg {
   height: 100%;
   background: #287cbd;
-  border-radius: 20px;
+  flex: 0 0 auto;
+}
+
+.dose-seg + .dose-seg {
+  border-left: 2px solid #fff;
+}
+
+.dose-seg.partial {
+  background: #61a5d9;
 }
 
 .fine {
@@ -335,6 +407,14 @@ summary {
 
 details p {
   font-size: 0.87rem;
+  color: #4f6074;
+}
+
+.formula-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  line-height: 1.6;
   color: #4f6074;
 }
 
@@ -396,7 +476,7 @@ footer {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fill {
+  .dose-seg {
     transition: width 0.3s;
   }
 }

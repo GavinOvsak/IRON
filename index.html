@@ -3,9 +3,8 @@
   # Iron Deficiency & IV Iron Pathway — GitHub Pages Entry Point
 
   Served at the root of GitHub Pages (`https://<user>.github.io/IRON/`).
-  Hidden by default via CSS until `access.js` verifies both:
-  1. The page is rendered inside an embed (`<iframe>`), and
-  2. The URL query string contains the matching `?access=<password>`.
+  Hidden by default via CSS until `access.js` verifies the URL query string
+  contains the matching `?access=<password>`.
 -->
 <html lang="en">
   <head>
@@ -13,44 +12,27 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Iron Deficiency | Clinical Pathway</title>
     <link rel="stylesheet" href="./styles.css" />
+    <script src="./access.js"></script>
     <script>
-      // Prevent brief flash of the access notice while the module evaluates.
-      // If JavaScript is disabled, this class is never added and the notice stays visible.
-      document.documentElement.classList.add('access-checking');
-    </script>
-    <script type="module">
-      import { applyAccessGate } from './access.js';
-      import { initCalculator } from './calculator.js';
-
-      const access = applyAccessGate();
-      if (access.allowed) {
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', () => initCalculator());
-        } else {
-          initCalculator();
-        }
-      }
+      window.__ironAccess = window.IronAccess.applyAccessGate();
     </script>
   </head>
   <body>
     <div class="access-notice">
       <h1>Institutional Calculator</h1>
-      <p>This tool is intended for internal clinical use inside an authorized portal embed.</p>
+      <p>This tool is intended for internal clinical use.</p>
       <p>Please access it through your institution's SharePoint portal.</p>
       <p class="muted">This is a convenience screen, not secure authentication.</p>
     </div>
 
     <header>
       <h1>Iron Deficiency &amp; IV Iron Pathway</h1>
-      <p class="sub">Stepwise screening, next actions, and estimated replacement planning</p>
       <nav class="progress" aria-label="Pathway progress">
         <span class="pill" id="p1">Screening</span>
         <span class="chevron" aria-hidden="true">›</span>
         <span class="pill" id="p2">Iron studies</span>
         <span class="chevron" aria-hidden="true">›</span>
-        <span class="pill" id="p3">Assessment</span>
-        <span class="chevron" aria-hidden="true">›</span>
-        <span class="pill" id="p4">Dose planning</span>
+        <span class="pill" id="p3">Iron therapy</span>
       </nav>
     </header>
 
@@ -63,97 +45,99 @@
           </button>
         </div>
 
-        <div class="step">
+        <div class="hgb-summary" id="hsummary" hidden>
+          <div>
+            <strong>Anemia detected</strong>
+            <p id="hsummary-text"></p>
+          </div>
+          <button type="button" class="edit-btn" id="hedit" aria-label="Edit hemoglobin">Edit</button>
+        </div>
+
+        <div class="step" id="hstep">
           <label for="h">Hemoglobin (g/dL)</label>
           <input id="h" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="e.g., 9.0" />
-          <p class="help">Screening starts when Hgb is below 11 g/dL.</p>
+          <p class="help">&lt; 11 triggers pathway</p>
         </div>
 
         <div class="step" id="fstep" hidden>
           <label for="f">Ferritin (ng/mL)</label>
           <input id="f" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g., 30" />
-          <p class="help">Below 45 meets the ferritin criterion. Otherwise, RET-He may be needed.</p>
+          <p class="help">&lt; 45 is positive · 45–799 needs RET-He</p>
         </div>
 
         <div class="step" id="rstep" hidden>
           <label for="r">RET-He (pg)</label>
           <input id="r" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g., 29" />
-          <p class="help">For ferritin 45 to &lt;800, RET-He below 32 meets the second criterion.</p>
+          <p class="help">&lt; 32 is positive</p>
         </div>
 
         <div class="step" id="wstep" hidden>
           <label for="w">Weight (kg)</label>
           <input id="w" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g., 75" />
-          <p class="help">Used for Ganzoni deficit calculation after criteria are met.</p>
+          <p class="help">Required for calculation of total iron deficit</p>
         </div>
       </section>
 
       <section class="card right" aria-label="Assessment and next steps">
         <h2>Assessment &amp; next steps</h2>
         <div id="banner" class="banner" role="status" aria-live="polite">
-          <strong id="title">AWAITING HEMOGLOBIN</strong>
+          <strong id="title">Awaiting hemoglobin</strong>
           <p id="next">Enter hemoglobin to begin.</p>
           <div class="mini" id="evidence"></div>
+        </div>
+
+        <div class="criteria-guide" id="criteriaGuide" hidden>
+          <div class="eyebrow">Criteria for iron therapy (either A or B)</div>
+          <ol class="criteria-list">
+            <li><strong>A)</strong> Ferritin &lt; 45&nbsp;ng/mL</li>
+            <li><strong>B)</strong> Ferritin &lt; 800&nbsp;ng/mL <strong>and</strong> RET-He &lt; 32&nbsp;pg</li>
+          </ol>
         </div>
 
         <div id="dosing" hidden>
           <div class="eyebrow">Estimated iron deficit</div>
           <div class="number" id="deficit"></div>
-          <div class="fine">Target Hgb 12 g/dL · Iron stores constant 500 mg</div>
+          <div class="fine">Target Hgb 12 g/dL</div>
           <div class="dosegrid">
             <article class="dosecard">
-              <h3>Iron sucrose</h3>
+              <h3>Iron Sucrose (Venofer)</h3>
+              <div class="cardmeta">Up to 300 mg per dose</div>
               <div class="dosecount" id="scount"></div>
-              <ul id="slist"></ul>
+              <div class="dosebreakdown" id="sbreakdown"></div>
               <strong id="stotal"></strong>
-              <div class="bar" aria-hidden="true"><div class="fill" id="sbar"></div></div>
+              <div class="bar" id="sbar" aria-hidden="true"></div>
               <div class="fine" id="sremain"></div>
             </article>
             <article class="dosecard">
-              <h3>Ferumoxytol</h3>
+              <h3>Ferumoxytol (Feraheme)</h3>
+              <div class="cardmeta">Up to 510 mg per dose</div>
               <div class="dosecount" id="fcount"></div>
-              <ul id="flist"></ul>
+              <div class="dosebreakdown" id="fbreakdown"></div>
               <strong id="ftotal"></strong>
-              <div class="bar" aria-hidden="true"><div class="fill" id="fbar"></div></div>
+              <div class="bar" id="fbar" aria-hidden="true"></div>
               <div class="fine" id="fremain"></div>
             </article>
           </div>
           <p class="fine">
-            Whole 300 mg iron sucrose or 500 mg ferumoxytol planning doses only; no partial doses or
-            exceeding the deficit. Smaller residual deficits are left unreplaced. Confirm feasible
-            administration schedules with pharmacy.
+            Planning support only (never exceeds deficit). Confirm dosing and schedule with pharmacy.
           </p>
+          <details class="details">
+            <summary>Calculation details</summary>
+            <ul class="formula-list">
+              <li><strong>Ganzoni deficit</strong> = weight (kg) × (12 − Hgb) × 2.4 + 500&nbsp;mg</li>
+              <li><strong>Iron sucrose</strong>: up to 300&nbsp;mg per dose, 20&nbsp;mg increments</li>
+              <li><strong>Ferumoxytol</strong>: up to 510&nbsp;mg per dose, 30&nbsp;mg increments</li>
+            </ul>
+          </details>
         </div>
-
-        <details class="details" id="why">
-          <summary>Why this assessment?</summary>
-          <p id="reason">
-            Hgb &lt;11 triggers ferritin and reticulocyte testing. Iron deficiency criteria are met
-            if ferritin &lt;45, or ferritin &lt;800 with RET-He &lt;32.
-          </p>
-        </details>
-
-        <details class="details">
-          <summary>Protocol and calculation</summary>
-          <p>
-            Hgb &lt;11 g/dL → ferritin and reticulocyte panel with RET-He. Positive: ferritin
-            &lt;45 ng/mL OR (ferritin &lt;800 ng/mL AND RET-He &lt;32 pg). Ganzoni iron deficit
-            (mg) = weight (kg) × (12 − Hgb [g/dL]) × 2.4 + 500. Calculated dosing is planning
-            support, not an administration order.
-          </p>
-        </details>
       </section>
     </main>
 
-    <footer>
-      <div class="notice">
-        <strong>Clinical decision support only.</strong> The screening criteria and per-dose
-        ceilings are user-supplied institutional assumptions and have not been independently
-        verified. Whole-dose planning assumes 300 mg iron sucrose and 500 mg ferumoxytol units;
-        confirm available strengths, approved doses, intervals, contraindications, and institutional
-        pharmacy policy before use. Ferumoxytol 500 mg is a requested planning constraint, not a
-        statement of labeled dosing. No patient data is stored or transmitted; avoid identifiers.
-      </div>
-    </footer>
+    <script src="./calculator.js"></script>
+    <script>
+      if (window.__ironAccess && window.__ironAccess.allowed) {
+        window.IronCalculator.initCalculator();
+      }
+    </script>
   </body>
 </html>
