@@ -24,13 +24,14 @@
       prefix: 's',
       label: 'Iron sucrose',
       maxDoseMg: 300,
-      incrementMg: 20,
+      incrementMg: 100,
     }),
     ferumoxytol: Object.freeze({
       prefix: 'f',
       label: 'Ferumoxytol',
       maxDoseMg: 510,
-      incrementMg: 30,
+      incrementMg: 510,
+      maxDoses: 2,
     }),
   });
 
@@ -80,12 +81,15 @@
   }
 
   /**
-   * Calculate a dose replacement plan using full doses up to `maxDoseMg` plus a
-   * partial last dose rounded down to `incrementMg` without exceeding the deficit.
+   * Calculate a dose replacement plan. The deficit is rounded to the nearest
+   * `incrementMg` (halves round up), optionally capped at `maxDoses` full doses,
+   * then split into full doses of `maxDoseMg` plus one smaller last dose.
+   * The planned total can be slightly above or below the deficit.
    *
    * @param {number} totalDeficitMg - Total estimated iron deficit in mg.
    * @param {number} maxDoseMg - Maximum single-dose size in mg (e.g., 300 or 510).
-   * @param {number} incrementMg - Allowed dosing increment in mg (e.g., 20 or 30).
+   * @param {number} incrementMg - Orderable step for the total dose (e.g., 100 or 510).
+   * @param {number} [maxDoses=Infinity] - Maximum number of doses in the series.
    * @returns {{
    *   fullCount: number,
    *   partialDose: number,
@@ -93,22 +97,23 @@
    *   doses: number[],
    *   given: number,
    *   left: number,
+   *   over: number,
    *   maxDoseMg: number,
-   *   incrementMg: number,
-   *   pct: number
+   *   incrementMg: number
    * }} Calculated dose plan.
    */
-  function calculateDosePlan(totalDeficitMg, maxDoseMg, incrementMg) {
-    const fullCount = Math.floor((totalDeficitMg + 1e-9) / maxDoseMg);
-    const remainder = Math.max(0, totalDeficitMg - fullCount * maxDoseMg);
-    const partialDose = Math.floor((remainder + 1e-9) / incrementMg) * incrementMg;
+  function calculateDosePlan(totalDeficitMg, maxDoseMg, incrementMg, maxDoses = Infinity) {
+    const rounded = Math.round(totalDeficitMg / incrementMg) * incrementMg;
+    const given = Math.min(rounded, maxDoseMg * maxDoses);
+    const fullCount = Math.floor(given / maxDoseMg);
+    const partialDose = given - fullCount * maxDoseMg;
     const doses = Array.from({ length: fullCount }, () => maxDoseMg);
     if (partialDose > 0) doses.push(partialDose);
     const totalDoses = doses.length;
-    const given = fullCount * maxDoseMg + partialDose;
-    const left = Math.max(0, Math.round((totalDeficitMg - given) * 10) / 10);
-    const pct = totalDeficitMg > 0 ? Math.min(100, (100 * given) / totalDeficitMg) : 0;
-    return { fullCount, partialDose, totalDoses, doses, given, left, maxDoseMg, incrementMg, pct };
+    const difference = Math.round((totalDeficitMg - given) * 10) / 10;
+    const left = Math.max(0, difference);
+    const over = Math.max(0, -difference);
+    return { fullCount, partialDose, totalDoses, doses, given, left, over, maxDoseMg, incrementMg };
   }
 
   /**
@@ -123,7 +128,19 @@
     if (plan.partialDose > 0) {
       parts.push(plan.fullCount > 0 ? `${plan.partialDose} mg` : `1 × ${plan.partialDose} mg`);
     }
-    return parts.length > 0 ? parts.join(' + ') : 'No dose fits within deficit';
+    return parts.length > 0 ? parts.join(' + ') : 'No dose';
+  }
+
+  /**
+   * Describe how the planned total compares with the calculated deficit.
+   *
+   * @param {ReturnType<typeof calculateDosePlan>} plan - Calculated dose plan.
+   * @returns {string} Short comparison phrase.
+   */
+  function formatDoseDifference(plan) {
+    if (plan.left > 0) return `${formatNumber(plan.left)} mg unreplaced`;
+    if (plan.over > 0) return `${formatNumber(plan.over)} mg above deficit`;
+    return 'Exact match';
   }
 
   /**
@@ -135,7 +152,7 @@
    */
   function formatDoseSummary(label, plan) {
     const breakdown = plan.totalDoses > 0 ? formatDoseBreakdown(plan) : '0 mg';
-    return `${label}: ${breakdown} = ${formatNumber(plan.given)} mg (${formatNumber(plan.left)} mg unreplaced).`;
+    return `${label}: ${breakdown} = ${formatNumber(plan.given)} mg (${formatDoseDifference(plan)}).`;
   }
 
   /**
@@ -381,6 +398,7 @@
       deficit,
       REGIMENS.ferumoxytol.maxDoseMg,
       REGIMENS.ferumoxytol.incrementMg,
+      REGIMENS.ferumoxytol.maxDoses,
     );
     visible.dosing = true;
 
@@ -424,19 +442,19 @@
 
     const bar = byId(`${prefix}bar`);
     bar.replaceChildren();
-    if (deficit > 0) {
+    const barScale = Math.max(deficit, plan.given);
+    if (barScale > 0) {
       plan.doses.forEach((doseMg, idx) => {
         const seg = doc.createElement('div');
         const isPartial = doseMg < plan.maxDoseMg;
         seg.className = isPartial ? 'dose-seg partial' : 'dose-seg';
-        seg.style.width = `${Math.min(100, (100 * doseMg) / deficit)}%`;
+        seg.style.width = `${Math.min(100, (100 * doseMg) / barScale)}%`;
         seg.title = `Dose ${idx + 1}: ${formatNumber(doseMg)} mg`;
         bar.append(seg);
       });
     }
 
-    byId(`${prefix}remain`).textContent =
-      plan.left === 0 ? 'Exact match' : `${formatNumber(plan.left)} mg unreplaced`;
+    byId(`${prefix}remain`).textContent = formatDoseDifference(plan);
   }
 
   /**
@@ -493,6 +511,7 @@
         byId('deficit').textContent = `${formatNumber(state.dosing.deficit)} mg`;
         renderDoseCard(doc, state.dosing.ironSucrose, REGIMENS.ironSucrose.prefix, state.dosing.deficit);
         renderDoseCard(doc, state.dosing.ferumoxytol, REGIMENS.ferumoxytol.prefix, state.dosing.deficit);
+        byId('fsingle').hidden = state.dosing.ferumoxytol.totalDoses !== 2;
       }
     }
 

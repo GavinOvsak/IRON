@@ -101,7 +101,7 @@
           <div class="dosegrid">
             <article class="dosecard">
               <h3>Iron Sucrose (Venofer)</h3>
-              <div class="cardmeta">Up to 300 mg per dose</div>
+              <div class="cardmeta">Up to 300 mg per dose, total to nearest 100 mg</div>
               <div class="dosecount" id="scount"></div>
               <div class="dosebreakdown" id="sbreakdown"></div>
               <strong id="stotal"></strong>
@@ -110,23 +110,25 @@
             </article>
             <article class="dosecard">
               <h3>Ferumoxytol (Feraheme)</h3>
-              <div class="cardmeta">Up to 510 mg per dose</div>
+              <div class="cardmeta">1 or 2 doses of 510 mg</div>
               <div class="dosecount" id="fcount"></div>
               <div class="dosebreakdown" id="fbreakdown"></div>
               <strong id="ftotal"></strong>
               <div class="bar" id="fbar" aria-hidden="true"></div>
               <div class="fine" id="fremain"></div>
+              <div class="fine" id="fsingle" hidden>Alternative: 1,020 mg as a single dose</div>
             </article>
           </div>
           <p class="fine">
-            Planning support only (never exceeds deficit). Confirm dosing and schedule with pharmacy.
+            Planning support only. Rounded totals may be above or below the calculated deficit. Confirm dosing and
+            schedule with pharmacy.
           </p>
           <details class="details">
             <summary>Calculation details</summary>
             <ul class="formula-list">
               <li><strong>Ganzoni deficit</strong> = weight (kg) × (12 − Hgb) × 2.4 + 500&nbsp;mg</li>
-              <li><strong>Iron sucrose</strong>: up to 300&nbsp;mg per dose, 20&nbsp;mg increments</li>
-              <li><strong>Ferumoxytol</strong>: up to 510&nbsp;mg per dose, 30&nbsp;mg increments</li>
+              <li><strong>Iron sucrose</strong>: total rounded to nearest 100&nbsp;mg, up to 300&nbsp;mg per dose</li>
+              <li><strong>Ferumoxytol</strong>: 1 or 2 doses of 510&nbsp;mg, whichever total is closer (maximum 1,020&nbsp;mg)</li>
             </ul>
           </details>
         </div>
