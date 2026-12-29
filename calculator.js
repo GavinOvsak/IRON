@@ -511,7 +511,6 @@
         byId('deficit').textContent = `${formatNumber(state.dosing.deficit)} mg`;
         renderDoseCard(doc, state.dosing.ironSucrose, REGIMENS.ironSucrose.prefix, state.dosing.deficit);
         renderDoseCard(doc, state.dosing.ferumoxytol, REGIMENS.ferumoxytol.prefix, state.dosing.deficit);
-        byId('fsingle').hidden = state.dosing.ferumoxytol.totalDoses !== 2;
       }
     }
 
