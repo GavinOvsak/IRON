@@ -84,30 +84,22 @@ test('evaluatePathway stops when ferritin >= 800', () => {
   assert.equal(result.visible.criteriaGuide, false);
 });
 
-test('iron sucrose total rounds to the nearest 100 mg', () => {
+test('iron sucrose total rounds down to 100 mg and never exceeds the deficit', () => {
   // 75 * (12 - 9) * 2.4 + 500 = 540 + 500 = 1040 mg
   assert.equal(calculateGanzoniDeficit(75, 9), 1040);
 
-  const down = calculateDosePlan(1040, 300, 100);
-  assert.deepEqual(down.doses, [300, 300, 300, 100]);
-  assert.equal(down.given, 1000);
-  assert.equal(down.left, 40);
-  assert.equal(down.over, 0);
-
-  const up = calculateDosePlan(1050, 300, 100);
-  assert.deepEqual(up.doses, [300, 300, 300, 200]);
-  assert.equal(up.given, 1100);
-  assert.equal(up.left, 0);
-  assert.equal(up.over, 50);
+  const plan = calculateDosePlan(1099, 300, 100);
+  assert.deepEqual(plan.doses, [300, 300, 300, 100]);
+  assert.equal(plan.given, 1000);
+  assert.equal(plan.left, 99);
 });
 
-test('ferumoxytol is planned as one or two 510 mg doses', () => {
-  assert.deepEqual(calculateDosePlan(764, 510, 510, 2).doses, [510]);
-  assert.deepEqual(calculateDosePlan(765, 510, 510, 2).doses, [510, 510]);
+test('ferumoxytol gets a second 510 mg dose only when both fit within the deficit', () => {
+  assert.deepEqual(calculateDosePlan(1019, 510, 510, 2).doses, [510]);
+  assert.deepEqual(calculateDosePlan(1020, 510, 510, 2).doses, [510, 510]);
 
   const capped = calculateDosePlan(1800, 510, 510, 2);
   assert.deepEqual(capped.doses, [510, 510]);
-  assert.equal(capped.given, 1020);
   assert.equal(capped.left, 780);
 });
 

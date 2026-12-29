@@ -81,10 +81,10 @@
   }
 
   /**
-   * Calculate a dose replacement plan. The deficit is rounded to the nearest
-   * `incrementMg` (halves round up), optionally capped at `maxDoses` full doses,
+   * Calculate a dose replacement plan. The deficit is rounded down to
+   * `incrementMg`, optionally capped at `maxDoses` full doses,
    * then split into full doses of `maxDoseMg` plus one smaller last dose.
-   * The planned total can be slightly above or below the deficit.
+   * The planned total never exceeds the deficit.
    *
    * @param {number} totalDeficitMg - Total estimated iron deficit in mg.
    * @param {number} maxDoseMg - Maximum single-dose size in mg (e.g., 300 or 510).
@@ -97,23 +97,20 @@
    *   doses: number[],
    *   given: number,
    *   left: number,
-   *   over: number,
    *   maxDoseMg: number,
    *   incrementMg: number
    * }} Calculated dose plan.
    */
   function calculateDosePlan(totalDeficitMg, maxDoseMg, incrementMg, maxDoses = Infinity) {
-    const rounded = Math.round(totalDeficitMg / incrementMg) * incrementMg;
+    const rounded = Math.floor((totalDeficitMg + 1e-9) / incrementMg) * incrementMg;
     const given = Math.min(rounded, maxDoseMg * maxDoses);
     const fullCount = Math.floor(given / maxDoseMg);
     const partialDose = given - fullCount * maxDoseMg;
     const doses = Array.from({ length: fullCount }, () => maxDoseMg);
     if (partialDose > 0) doses.push(partialDose);
     const totalDoses = doses.length;
-    const difference = Math.round((totalDeficitMg - given) * 10) / 10;
-    const left = Math.max(0, difference);
-    const over = Math.max(0, -difference);
-    return { fullCount, partialDose, totalDoses, doses, given, left, over, maxDoseMg, incrementMg };
+    const left = Math.max(0, Math.round((totalDeficitMg - given) * 10) / 10);
+    return { fullCount, partialDose, totalDoses, doses, given, left, maxDoseMg, incrementMg };
   }
 
   /**
@@ -132,18 +129,6 @@
   }
 
   /**
-   * Describe how the planned total compares with the calculated deficit.
-   *
-   * @param {ReturnType<typeof calculateDosePlan>} plan - Calculated dose plan.
-   * @returns {string} Short comparison phrase.
-   */
-  function formatDoseDifference(plan) {
-    if (plan.left > 0) return `${formatNumber(plan.left)} mg unreplaced`;
-    if (plan.over > 0) return `${formatNumber(plan.over)} mg above deficit`;
-    return 'Exact match';
-  }
-
-  /**
    * Format a concise text summary line for a single regimen's dose plan.
    *
    * @param {string} label - Regimen display name.
@@ -152,7 +137,7 @@
    */
   function formatDoseSummary(label, plan) {
     const breakdown = plan.totalDoses > 0 ? formatDoseBreakdown(plan) : '0 mg';
-    return `${label}: ${breakdown} = ${formatNumber(plan.given)} mg (${formatDoseDifference(plan)}).`;
+    return `${label}: ${breakdown} = ${formatNumber(plan.given)} mg (${formatNumber(plan.left)} mg unreplaced).`;
   }
 
   /**
@@ -442,19 +427,19 @@
 
     const bar = byId(`${prefix}bar`);
     bar.replaceChildren();
-    const barScale = Math.max(deficit, plan.given);
-    if (barScale > 0) {
+    if (deficit > 0) {
       plan.doses.forEach((doseMg, idx) => {
         const seg = doc.createElement('div');
         const isPartial = doseMg < plan.maxDoseMg;
         seg.className = isPartial ? 'dose-seg partial' : 'dose-seg';
-        seg.style.width = `${Math.min(100, (100 * doseMg) / barScale)}%`;
+        seg.style.width = `${Math.min(100, (100 * doseMg) / deficit)}%`;
         seg.title = `Dose ${idx + 1}: ${formatNumber(doseMg)} mg`;
         bar.append(seg);
       });
     }
 
-    byId(`${prefix}remain`).textContent = formatDoseDifference(plan);
+    byId(`${prefix}remain`).textContent =
+      plan.left === 0 ? 'Exact match' : `${formatNumber(plan.left)} mg unreplaced`;
   }
 
   /**
