@@ -2,7 +2,7 @@
  * # Clinical Pathway & Dosing Calculator Unit Tests
  *
  * Verifies screening thresholds, iron study branching, Ganzoni deficit
- * math, whole-dose calculations, and input validation.
+ * math, dose rounding, and input validation.
  */
 
 import test from 'node:test';
@@ -84,63 +84,34 @@ test('evaluatePathway stops when ferritin >= 800', () => {
   assert.equal(result.visible.criteriaGuide, false);
 });
 
-test('Ganzoni deficit and partial last-dose planning compute expected values', () => {
+test('iron sucrose total rounds down to 100 mg and never exceeds the deficit', () => {
   // 75 * (12 - 9) * 2.4 + 500 = 540 + 500 = 1040 mg
   assert.equal(calculateGanzoniDeficit(75, 9), 1040);
 
-  // Iron sucrose: max 300 mg, 20 mg increments -> 3 x 300 + 1 x 140 = 1040 mg (0 left)
-  const sucrose = calculateDosePlan(1040, 300, 20);
-  assert.equal(sucrose.fullCount, 3);
-  assert.equal(sucrose.partialDose, 140);
-  assert.equal(sucrose.totalDoses, 4);
-  assert.deepEqual(sucrose.doses, [300, 300, 300, 140]);
-  assert.equal(sucrose.given, 1040);
-  assert.equal(sucrose.left, 0);
+  const plan = calculateDosePlan(1099, 300, 100);
+  assert.deepEqual(plan.doses, [300, 300, 300, 100]);
+  assert.equal(plan.given, 1000);
+  assert.equal(plan.left, 99);
+});
 
-  // Ferumoxytol: max 510 mg, 30 mg increments -> 2 x 510 = 1020 mg (20 mg < 30 mg increment, left unreplaced)
-  const ferumoxytol = calculateDosePlan(1040, 510, 30);
-  assert.equal(ferumoxytol.fullCount, 2);
-  assert.equal(ferumoxytol.partialDose, 0);
-  assert.equal(ferumoxytol.totalDoses, 2);
-  assert.deepEqual(ferumoxytol.doses, [510, 510]);
-  assert.equal(ferumoxytol.given, 1020);
-  assert.equal(ferumoxytol.left, 20);
+test('ferumoxytol gets a second 510 mg dose only when both fit within the deficit', () => {
+  assert.deepEqual(calculateDosePlan(1019, 510, 510, 2).doses, [510]);
+  assert.deepEqual(calculateDosePlan(1020, 510, 510, 2).doses, [510, 510]);
 
-  // Ferumoxytol with partial last dose: 1100 mg -> 2 x 510 (1020) + 1 x 60 = 1080 mg (20 left)
-  const ferumoxytolPartial = calculateDosePlan(1100, 510, 30);
-  assert.equal(ferumoxytolPartial.fullCount, 2);
-  assert.equal(ferumoxytolPartial.partialDose, 60);
-  assert.equal(ferumoxytolPartial.totalDoses, 3);
-  assert.deepEqual(ferumoxytolPartial.doses, [510, 510, 60]);
-  assert.equal(ferumoxytolPartial.given, 1080);
-  assert.equal(ferumoxytolPartial.left, 20);
+  const capped = calculateDosePlan(1800, 510, 510, 2);
+  assert.deepEqual(capped.doses, [510, 510]);
+  assert.equal(capped.left, 780);
+});
 
+test('evaluatePathway applies both regimens and reports them in the summary', () => {
   const full = evaluatePathway({ hgb: 9, ferritin: 30, retHe: null, weight: 75 });
   assert.equal(full.visible.dosing, true);
   assert.equal(full.stage, 4);
   assert.equal(full.dosing.deficit, 1040);
-  assert.equal(full.dosing.ironSucrose.fullCount, 3);
-  assert.equal(full.dosing.ironSucrose.partialDose, 140);
-  assert.equal(full.dosing.ironSucrose.totalDoses, 4);
-  assert.equal(full.dosing.ferumoxytol.fullCount, 2);
-  assert.equal(full.dosing.ferumoxytol.partialDose, 0);
-  assert.equal(full.dosing.ferumoxytol.totalDoses, 2);
-});
-
-test('calculateDosePlan handles partial-only and sub-increment deficits', () => {
-  const partialOnly = calculateDosePlan(250, 300, 20);
-  assert.equal(partialOnly.fullCount, 0);
-  assert.equal(partialOnly.partialDose, 240);
-  assert.equal(partialOnly.totalDoses, 1);
-  assert.equal(partialOnly.given, 240);
-  assert.equal(partialOnly.left, 10);
-
-  const subIncrement = calculateDosePlan(15, 300, 20);
-  assert.equal(subIncrement.fullCount, 0);
-  assert.equal(subIncrement.partialDose, 0);
-  assert.equal(subIncrement.totalDoses, 0);
-  assert.equal(subIncrement.given, 0);
-  assert.equal(subIncrement.left, 15);
+  assert.deepEqual(full.dosing.ironSucrose.doses, [300, 300, 300, 100]);
+  assert.deepEqual(full.dosing.ferumoxytol.doses, [510, 510]);
+  assert.match(full.dosing.summary, /Iron sucrose: 3 × 300 mg \+ 100 mg = 1,000 mg \(40 mg unreplaced\)/);
+  assert.match(full.dosing.summary, /Ferumoxytol: 2 × 510 mg = 1,020 mg \(20 mg unreplaced\)/);
 });
 
 test('evaluatePathway validates out-of-range inputs', () => {
